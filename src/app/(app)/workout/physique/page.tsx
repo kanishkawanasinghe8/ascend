@@ -55,7 +55,7 @@ export default async function Physique({ searchParams }: { searchParams: Promise
             <MuscleBody load={muscleLoad(weekly(workouts, day).rows)} arm={body.arm} waist={body.waist}
               label="3D body shaped by your latest arm and waist measurements, with this week's trained muscles highlighted." />
           </div>
-          <p className="mt-2 text-xs text-muted">Arm and waist shape follow your measurements. Highlighted muscles are this week&apos;s training.</p>
+          <p className="mt-2 text-xs text-muted">Highlighted muscles are this week&apos;s training. In 3D, arm and waist thickness follow your measurements.</p>
           {latest ? (
             <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-white/8 pt-4">
               <div><Stat label="Weight" value={`${num(Number(latest.weight_kg), 1)} kg`} /><p className="text-xs text-muted">{change(Number(latest.weight_kg), previous && Number(previous.weight_kg), "kg")}</p></div>

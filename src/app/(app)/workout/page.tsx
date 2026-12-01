@@ -45,7 +45,7 @@ export default async function Gym({ searchParams }: { searchParams: Promise<{ li
             <ul className="mt-3 flex flex-wrap gap-2">
               {worked.map(([m, s]) => (
                 <li key={m} className="chip gap-2">
-                  <span aria-hidden className="size-2 rounded-full bg-cyan" style={{ opacity: 0.35 + 0.65 * Math.min(1, s / full) }} />
+                  <span aria-hidden className="size-2 rounded-full bg-[#45efd6]" style={{ opacity: 0.35 + 0.65 * Math.min(1, s / full) }} />
                   {MUSCLES[m].label} <span className="text-muted">{num(s, 1)}</span>
                 </li>
               ))}
