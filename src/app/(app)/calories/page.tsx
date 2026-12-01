@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { addFood } from "../actions";
 import { ActionForm } from "@/components/ActionForm";
 import { DeleteButton } from "@/components/DeleteButton";
+import { MealBuilder } from "@/components/MealBuilder";
 import { Bar, Card, CardTitle, Empty, Field, PageHeader, Stat } from "@/components/ui";
 import { getFood, getProfile } from "@/lib/data";
 import { addDays, capitalize, num, shortDate, today } from "@/lib/format";
@@ -63,20 +64,25 @@ export default async function Calories() {
 
         <div className="grid grid-cols-1 gap-4">
           <Card>
-            <div id="add" className="scroll-mt-6"><CardTitle>Add food</CardTitle></div>
-            <ActionForm action={addFood} submit="Add food" className="mt-4 grid grid-cols-6 gap-3" buttonClassName="btn btn-primary col-span-full">
-              <Field label="Food" className="col-span-full"><input name="name" required maxLength={120} placeholder="Rice and dhal" className="field" /></Field>
-              <Field label="Meal" className="col-span-3">
-                <select name="meal" className="field" defaultValue="breakfast">
-                  {MEALS.map((m) => <option key={m} value={m}>{capitalize(m)}</option>)}
-                </select>
-              </Field>
-              <Field label="Date" className="col-span-3"><input type="date" name="eaten_on" required defaultValue={day} max={day} className="field" /></Field>
-              <Field label="Calories (kcal)" className="col-span-full"><input type="number" inputMode="numeric" name="calories" required min={0} max={10000} step={1} className="field" /></Field>
-              <Field label="Protein (g)" className="col-span-2"><input type="number" inputMode="decimal" name="protein_g" min={0} step="any" className="field" /></Field>
-              <Field label="Carbs (g)" className="col-span-2"><input type="number" inputMode="decimal" name="carbs_g" min={0} step="any" className="field" /></Field>
-              <Field label="Fat (g)" className="col-span-2"><input type="number" inputMode="decimal" name="fat_g" min={0} step="any" className="field" /></Field>
-            </ActionForm>
+            <div id="add" className="scroll-mt-6"><CardTitle>Add a meal</CardTitle></div>
+            <p className="mt-1 text-sm text-muted">Type each food and its weight. The app works out calories, protein, carbs and fat.</p>
+            <MealBuilder day={day} />
+            <details className="mt-5 border-t border-white/8 pt-4">
+              <summary className="text-sm font-semibold text-muted hover:text-snow">Enter the numbers yourself</summary>
+              <ActionForm action={addFood} submit="Add food" className="mt-4 grid grid-cols-6 gap-3" buttonClassName="btn btn-quiet col-span-full">
+                <Field label="Food" className="col-span-full"><input name="name" required maxLength={120} placeholder="Protein bar" className="field" /></Field>
+                <Field label="Meal" className="col-span-3">
+                  <select name="meal" className="field" defaultValue="snack">
+                    {MEALS.map((m) => <option key={m} value={m}>{capitalize(m)}</option>)}
+                  </select>
+                </Field>
+                <Field label="Date" className="col-span-3"><input type="date" name="eaten_on" required defaultValue={day} max={day} className="field" /></Field>
+                <Field label="Calories (kcal)" className="col-span-full"><input type="number" inputMode="numeric" name="calories" required min={0} max={10000} step={1} className="field" /></Field>
+                <Field label="Protein (g)" className="col-span-2"><input type="number" inputMode="decimal" name="protein_g" min={0} step="any" className="field" /></Field>
+                <Field label="Carbs (g)" className="col-span-2"><input type="number" inputMode="decimal" name="carbs_g" min={0} step="any" className="field" /></Field>
+                <Field label="Fat (g)" className="col-span-2"><input type="number" inputMode="decimal" name="fat_g" min={0} step="any" className="field" /></Field>
+              </ActionForm>
+            </details>
           </Card>
 
           <Card>

@@ -227,3 +227,89 @@ export async function addWater(_: FormState, form: FormData) {
 export async function clearChat(_: FormState) {
   return save(({ supabase, userId }) => supabase.from("chat_messages").delete().eq("user_id", userId));
 }
+
+export type MealItem = {
+  name: string; grams: number; calories: number; protein_g: number; carbs_g: number; fat_g: number;
+  source: "table" | "ai" | "none"; matched?: string;
+};
+
+const foodSchema = {
+  type: "object", additionalProperties: false, required: ["items"],
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object", additionalProperties: false,
+        required: ["index", "known", "kcal", "protein", "carbs", "fat"],
+        properties: {
+          index: { type: "integer" }, known: { type: "boolean" },
+          kcal: { type: "number" }, protein: { type: "number" }, carbs: { type: "number" }, fat: { type: "number" },
+        },
+      },
+    },
+  },
+};
+
+/** Works out nutrition for each food and weight: built-in table first, then the AI for anything else. */
+export async function estimateMeal(items: { name: string; grams: number }[]): Promise<{ items?: MealItem[]; error?: string }> {
+  if (!DEMO_MODE) await getSession(); // signed-in only: the AI lookup uses your quota
+  const clean = items
+    .map((i) => ({ name: String(i.name ?? "").trim().slice(0, 100), grams: Number(i.grams) }))
+    .filter((i) => i.name);
+  if (!clean.length) return { error: "Add at least one food with its weight." };
+  if (clean.length > 20) return { error: "Add up to 20 foods at a time." };
+  const bad = clean.find((i) => !Number.isFinite(i.grams) || i.grams <= 0 || i.grams > 5000);
+  if (bad) return { error: `Enter the weight of "${bad.name}" in grams.` };
+
+  const { lookupFood, scale } = await import("@/lib/foods");
+  const result: MealItem[] = clean.map((i) => {
+    const hit = lookupFood(i.name);
+    return hit
+      ? { ...i, ...scale(hit, i.grams), source: "table", matched: hit.name }
+      : { ...i, calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, source: "none" };
+  });
+
+  const unknown = result.map((r, i) => (r.source === "none" ? i : -1)).filter((i) => i >= 0);
+  const { AI_ENABLED, askJson } = await import("@/lib/ai");
+  if (unknown.length && AI_ENABLED && !DEMO_MODE) {
+    try {
+      const raw = await askJson(
+        "You are a nutrition database. For each numbered food, give typical values per 100 g as eaten (cooked if usually cooked; for Sri Lankan dishes use typical home recipes). Set known=false if it is not a food.",
+        unknown.map((i, k) => `${k}. ${result[i].name}`).join("\n"),
+        foodSchema,
+      );
+      const parsed = JSON.parse(raw) as { items?: { index: number; known: boolean; kcal: number; protein: number; carbs: number; fat: number }[] };
+      for (const a of parsed.items ?? []) {
+        const at = unknown[a.index];
+        if (at === undefined || !a.known || !(a.kcal >= 0 && a.kcal <= 950)) continue;
+        const { scale: s } = await import("@/lib/foods");
+        Object.assign(result[at], s({ name: "", kcal: a.kcal, protein: a.protein, carbs: a.carbs, fat: a.fat }, result[at].grams), { source: "ai" });
+      }
+    } catch (e) {
+      console.error("Food estimate failed", e instanceof Error ? e.message : e);
+    }
+  }
+  return { items: result };
+}
+
+/** Saves a reviewed meal, one food entry per item. */
+export async function saveMeal(_: FormState, form: FormData): Promise<FormState> {
+  return save(({ supabase }) => {
+    const eaten_on = date(form, "eaten_on", "a date");
+    const meal = choice(form, "meal", "a meal", MEALS);
+    let items: MealItem[];
+    try { items = JSON.parse(String(form.get("items") ?? "[]")); } catch { throw new FieldError("Work out the meal again, then save."); }
+    if (!Array.isArray(items) || !items.length || items.length > 20) throw new FieldError("Add at least one food.");
+    const n = (v: unknown, max: number) => {
+      const x = Number(v);
+      if (!Number.isFinite(x) || x < 0 || x > max) throw new FieldError("Check the numbers: they must be zero or more.");
+      return Math.round(x * 10) / 10;
+    };
+    return supabase.from("food_entries").insert(items.map((i) => ({
+      eaten_on, meal,
+      name: `${String(i.name).trim().slice(0, 100)} (${n(i.grams, 5000)} g)`,
+      calories: Math.round(n(i.calories, 10000)),
+      protein_g: n(i.protein_g, 1000), carbs_g: n(i.carbs_g, 2000), fat_g: n(i.fat_g, 1000),
+    })));
+  });
+}

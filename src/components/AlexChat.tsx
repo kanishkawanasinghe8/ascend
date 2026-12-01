@@ -31,7 +31,8 @@ export function AlexChat({ initial, enabled }: { initial: Message[]; enabled: bo
     setDraft("");
     setBusy(true);
     const replyId = `a-${Date.now()}`;
-    setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", content: message }, { id: replyId, role: "assistant", content: "" }]);
+    const userId = `u-${Date.now()}`;
+    setMessages((m) => [...m, { id: userId, role: "user", content: message }, { id: replyId, role: "assistant", content: "" }]);
     try {
       const res = await fetch("/api/alex", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message }) });
       if (!res.ok || !res.body) {
@@ -40,14 +41,16 @@ export function AlexChat({ initial, enabled }: { initial: Message[]; enabled: bo
       }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      for (;;) {
+      for (let first = true; ; first = false) {
         const { value, done } = await reader.read();
         if (done) break;
         const chunk = decoder.decode(value, { stream: true });
+        // A reply that starts with \u0000 is an error explanation from the server, not Alex.
+        if (first && chunk.startsWith("\u0000")) throw new Error(chunk.slice(1));
         setMessages((m) => m.map((x) => (x.id === replyId ? { ...x, content: x.content + chunk } : x)));
       }
     } catch (e) {
-      setMessages((m) => m.filter((x) => x.id !== replyId || x.content));
+      setMessages((m) => m.filter((x) => x.id !== replyId && x.id !== userId));
       setError(e instanceof Error ? e.message : "Alex could not answer. Try again.");
       setDraft(message);
     } finally {

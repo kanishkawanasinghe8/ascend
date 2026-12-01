@@ -113,5 +113,6 @@ export async function getChat(limit = 40) {
     await supabase.from("chat_messages").select("id, role, content, created_at")
       .order("created_at", { ascending: false }).limit(limit),
   );
-  return rows.reverse();
+  // Hide failure notices saved by an earlier version of the app.
+  return rows.reverse().filter((m) => !(m.role === "assistant" && m.content.startsWith("Alex could not answer just now")));
 }

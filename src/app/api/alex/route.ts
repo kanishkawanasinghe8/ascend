@@ -1,4 +1,4 @@
-import { AI_ENABLED, chat, type Turn } from "@/lib/ai";
+import { AI_ENABLED, aiErrorMessage, chat, type Turn } from "@/lib/ai";
 import { DEMO_MODE } from "@/lib/config";
 import { today } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -31,8 +31,9 @@ export async function POST(request: Request) {
     supabase.from("chat_messages").select("role, content").order("created_at", { ascending: false }).limit(20),
     trainerContext(),
   ]);
-  const { error: saveError } = await supabase.from("chat_messages").insert({ role: "user", content: message });
-  if (saveError) return fail(500, "Could not save your message. Try again.");
+  const { data: saved, error: saveError } = await supabase.from("chat_messages").insert({ role: "user", content: message }).select("id").single();
+  if (saveError || !saved) return fail(500, "Could not save your message. Try again.");
+  const savedId = saved.id;
 
   const past = (history ?? []).reverse() as Turn[];
   // The API needs the conversation to start with the person and alternate turns.
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
 
   const encoder = new TextEncoder();
   let reply = "";
+  let failed = false;
   const body$ = new ReadableStream({
     async start(controller) {
       try {
@@ -58,11 +60,13 @@ export async function POST(request: Request) {
         }
       } catch (e) {
         console.error("Alex failed", e instanceof Error ? e.message : e);
-        const note = reply ? "\n\n(Reply cut short. Try again.)" : "Alex could not answer just now. Try again in a moment.";
-        reply += note;
-        try { controller.enqueue(encoder.encode(note)); } catch { /* client already left */ }
+        const note = reply ? "\n\n(Reply cut short. Try again.)" : aiErrorMessage(e);
+        try { controller.enqueue(encoder.encode(`${reply ? note : `\u0000${note}`}`)); } catch { /* client already left */ }
+        if (!reply) failed = true;
       } finally {
-        if (reply.trim()) await supabase.from("chat_messages").insert({ role: "assistant", content: reply.slice(0, 20000) });
+        // Failed answers are not saved, so they never become part of Alex's memory.
+        if (reply.trim() && !failed) await supabase.from("chat_messages").insert({ role: "assistant", content: reply.slice(0, 20000) });
+        if (failed) await supabase.from("chat_messages").delete().eq("id", savedId);
         try { controller.close(); } catch { /* client already left */ }
       }
     },
