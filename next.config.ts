@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Keep visited screens in memory for 60s so switching tabs is instant.
+  // Saving anything refreshes them straight away (revalidatePath in actions.ts).
+  experimental: { staleTimes: { dynamic: 60, static: 300 } },
   async headers() {
     return [
       {
