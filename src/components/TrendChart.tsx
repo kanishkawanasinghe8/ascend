@@ -25,10 +25,13 @@ export function TrendChart({ points, unit, title }: { points: Point[]; unit: str
 
   const values = points.map((p) => p.value);
   const low = Math.min(...values), high = Math.max(...values);
-  const step = Math.max(1, Math.ceil((high - low) / 3 / 5) * 5);
+  // A "nice" gap between grid lines (0.5, 1, 2, 5, 10, ...) giving about three lines.
+  const raw = Math.max((high - low) / 3, 0.1);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((n) => n >= raw) ?? 10 * mag;
   const min = Math.max(0, Math.floor(low / step) * step - (low === high ? step : 0));
   const max = Math.max(min + step, Math.ceil(high / step) * step);
-  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step);
+  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => Math.round((min + i * step) * 100) / 100);
 
   const times = points.map((p) => Date.parse(`${p.date}T00:00:00Z`));
   const first = times[0], span = times[times.length - 1] - first;

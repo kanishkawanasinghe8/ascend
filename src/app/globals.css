@@ -63,3 +63,17 @@
   .field:focus { border-color: var(--color-cyan); }
   input[type="date"].field { appearance: none; display: block; }
 }
+
+/* Alex's formatted replies */
+@layer components {
+  .chat-md > * + * { margin-top: 0.6rem; }
+  .chat-md ul, .chat-md ol { padding-left: 1.2rem; }
+  .chat-md ul { list-style: disc; }
+  .chat-md ol { list-style: decimal; }
+  .chat-md li + li { margin-top: 0.25rem; }
+  .chat-md strong { color: var(--color-snow); font-weight: 700; }
+  .chat-md h1, .chat-md h2, .chat-md h3 { font-weight: 700; font-size: 1rem; }
+  .chat-md a { color: var(--color-cyan); text-decoration: underline; }
+  .chat-md table { width: 100%; font-size: 0.875rem; border-collapse: collapse; }
+  .chat-md th, .chat-md td { border-bottom: 1px solid rgb(255 255 255 / 0.1); padding: 0.3rem 0.4rem; text-align: left; }
+}

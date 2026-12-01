@@ -25,7 +25,9 @@ With the two Supabase values empty, the app shows read-only sample data.
 
 1. Push this folder to a GitHub repository (private is a sensible choice).
 2. In Vercel, import the repository.
-3. Add the four variables from `.env.example` under Environment Variables, then deploy. After changing any of them, redeploy.
+3. Add the variables from `.env.example` under Environment Variables, then deploy. After changing any of them, redeploy.
+
+`GEMINI_API_KEY` (free, from aistudio.google.com) or `ANTHROPIC_API_KEY` (paid Claude) switches on Alex, the AI trainer. Claude is used if both are set. Without it the app still works; Alex stays off and workouts are analysed with the built-in exercise list.
 
 ## Install on your phone
 
@@ -36,6 +38,9 @@ Open the deployed address. iPhone: Share, then **Add to Home Screen**. Android: 
 | Path | What it holds |
 |---|---|
 | `src/app/(app)/` | One folder per screen, plus `actions.ts` for saving and deleting |
+| `src/lib/muscles.ts` | Exercise list and muscle map used to analyse workouts |
+| `src/lib/trainer.ts` | What Alex knows about you, and his instructions |
+| `src/components/Body3D.tsx` | The rotatable 3D body |
 | `src/lib/stats.ts` | Calculations: estimated 1RM, volume, budget, progress, insight messages |
 | `src/lib/data.ts` | Database reads |
 | `src/app/globals.css` | Color theme and shared styles |
